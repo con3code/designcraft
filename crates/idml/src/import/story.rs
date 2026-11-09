@@ -96,7 +96,7 @@ impl<'r> Importer<'r> {
             },
             vertical: e.find("StoryPreference").and_then(|p| p.get("StoryOrientation")) == Some("Vertical"),
             optical_margin,
-            frame_grid: None,
+            frame_grid: frame_grid_in(e),
             rev: 0,
             tables,
             notes,
@@ -329,7 +329,7 @@ impl<'r> Importer<'r> {
                         }
                         self.walk_story(c, b, pf, pchars, &ncf, brk);
                     }
-                    "Properties" | "Note" | "StoryPreference" | "InCopyExportOption" => {}
+                    "Properties" | "Note" | "StoryPreference" | "InCopyExportOption" | "GridDataInformation" => {}
                     _ => self.walk_story(c, b, pf, pchars, cf, brk),
                 },
                 Node::Pi(t, v) if t == "ACE" => {
@@ -527,3 +527,37 @@ impl StoryBuilder {
 
 /// Deepest table-in-cell or note nesting the drop cap pass walks into.
 pub(super) const MAX_STORY_NESTING: usize = 32;
+
+/// The frame grid of a story whose `StoryPreference` has `FrameType="FrameGridType"`: its
+/// `GridDataInformation` (the cell size, scales in percent and aki, and the format Apply Grid Format
+/// copies), with our defaults for what it leaves out. Other stories have none.
+fn frame_grid_in(story: &El) -> Option<designcraft_doc::FrameGrid> {
+    if story.find("StoryPreference").and_then(|p| p.get("FrameType")) != Some("FrameGridType") {
+        return None;
+    }
+    let mut g = designcraft_doc::FrameGrid::default();
+    if let Some(gd) = story.find("GridDataInformation") {
+        let set = |v: &mut f64, k: &str, scale: f64| {
+            if let Some(n) = gd.num(k) {
+                *v = n / scale;
+            }
+        };
+        set(&mut g.size, "PointSize", 1.0);
+        set(&mut g.h_scale, "HorizontalScale", 100.0);
+        set(&mut g.v_scale, "VerticalScale", 100.0);
+        set(&mut g.char_aki, "CharacterAki", 1.0);
+        set(&mut g.line_aki, "LineAki", 1.0);
+        g.font = gd.prop("AppliedFont").and_then(|f| names::font_family_in(&f));
+        g.font_style = gd.prop("FontStyle").filter(|s| !s.trim().is_empty());
+        if let Some(v) = gd.get("LineAlignment").and_then(crate::cjk::grid_line_alignment_in) {
+            g.line_alignment = v;
+        }
+        if let Some(v) = gd.get("GridAlignment") {
+            g.grid_alignment = (v.trim() != "None").then(|| crate::cjk::grid_reference_in(v));
+        }
+        if let Some(v) = gd.get("CharacterAlignment").and_then(crate::cjk::grid_character_alignment_in) {
+            g.character_alignment = v;
+        }
+    }
+    Some(g.sanitized())
+}

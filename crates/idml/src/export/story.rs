@@ -1,4 +1,4 @@
-use super::common::{anchor_self, bool_s, change_type, topic_self, uid, with_props, xref_format_self};
+use super::common::{anchor_self, bool_s, change_type, p, topic_self, uid, with_props, xref_format_self};
 use super::graphics::graphic_layer_attribute_name;
 use super::{
     BTreeMap, CHAR_BUILTINS, CharFormat, El, Ex, ListType, NO_CHAR_ID, Node, PARA_BUILTINS, ParaAttrs, ParaFormat, Story, TOC_STYLE_ID, names, num,
@@ -179,13 +179,16 @@ impl<'a> Ex<'a> {
                     "OpticalMarginSize",
                     num(designcraft_doc::OpticalMargin::clamp_size(s.optical_margin.size).unwrap_or(designcraft_doc::OpticalMargin::DEFAULT_SIZE)),
                 )
-                .attr("FrameType", "TextFrameType")
+                .attr("FrameType", if s.frame_grid.is_some() { "FrameGridType" } else { "TextFrameType" })
                 .attr("StoryOrientation", if s.vertical { "Vertical" } else { "Horizontal" })
                 .attr(
                     "StoryDirection",
                     if s.direction == designcraft_doc::TextDirection::RightToLeft { "RightToLeftDirection" } else { "LeftToRightDirection" },
                 ),
         );
+        if let Some(g) = &s.frame_grid {
+            el.push(frame_grid_el(g));
+        }
         for psr in self.story_paras(s) {
             el.push(psr);
         }
@@ -654,4 +657,24 @@ pub(super) fn with_list_tab(mut a: ParaAttrs, resolved: impl FnOnce() -> (design
     }
     a.tabs = Some(tabs);
     a
+}
+
+/// A frame grid story's `GridDataInformation`, as InDesign writes it after the `StoryPreference`:
+/// scales in percent, the grid's font in its properties.
+fn frame_grid_el(g: &designcraft_doc::FrameGrid) -> El {
+    let g = g.sanitized();
+    let mut el = El::new("GridDataInformation");
+    if let Some(style) = &g.font_style {
+        el = el.attr("FontStyle", style.as_str());
+    }
+    el = el
+        .attr("PointSize", num(g.size))
+        .attr("CharacterAki", num(g.char_aki))
+        .attr("LineAki", num(g.line_aki))
+        .attr("HorizontalScale", num(g.h_scale * 100.0))
+        .attr("VerticalScale", num(g.v_scale * 100.0))
+        .attr("LineAlignment", crate::cjk::grid_line_alignment_out(g.line_alignment))
+        .attr("GridAlignment", g.grid_alignment.map_or("None", crate::cjk::grid_reference_out))
+        .attr("CharacterAlignment", crate::cjk::grid_reference_out(g.character_alignment));
+    with_props(el, g.font.iter().map(|f| p("AppliedFont", "string", f.as_str())).collect())
 }
