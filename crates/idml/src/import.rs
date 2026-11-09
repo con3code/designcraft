@@ -400,6 +400,7 @@ impl<'r> Importer<'r> {
                     }
                 }
                 "GridPreference" => self.grid_prefs(e),
+                "StoryGridDataInformation" => self.settings.frame_grid = story::grid_data_in(Some(e)),
                 "PasteboardPreference" => {
                     if let Some(v) = e.get("PasteboardMargins").map(nums)
                         && v.len() == 2

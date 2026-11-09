@@ -179,6 +179,8 @@ impl<'a> Ex<'a> {
                 .attr("StoryOrientation", "Horizontal")
                 .attr("StoryDirection", "LeftToRightDirection"),
         );
+        // The grid new frame grids get.
+        root.push(super::story::grid_data_el("StoryGridDataInformation", &self.d.settings.frame_grid));
         document(&root)
     }
 }

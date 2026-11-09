@@ -535,8 +535,14 @@ fn frame_grid_in(story: &El) -> Option<designcraft_doc::FrameGrid> {
     if story.find("StoryPreference").and_then(|p| p.get("FrameType")) != Some("FrameGridType") {
         return None;
     }
+    Some(grid_data_in(story.find("GridDataInformation")))
+}
+
+/// A `GridDataInformation` (a story's) or `StoryGridDataInformation` (the document's default for new
+/// frame grids), with our defaults for what it leaves out.
+pub(super) fn grid_data_in(gd: Option<&El>) -> designcraft_doc::FrameGrid {
     let mut g = designcraft_doc::FrameGrid::default();
-    if let Some(gd) = story.find("GridDataInformation") {
+    if let Some(gd) = gd {
         let set = |v: &mut f64, k: &str, scale: f64| {
             if let Some(n) = gd.num(k) {
                 *v = n / scale;
@@ -559,5 +565,5 @@ fn frame_grid_in(story: &El) -> Option<designcraft_doc::FrameGrid> {
             g.character_alignment = v;
         }
     }
-    Some(g.sanitized())
+    g.sanitized()
 }
