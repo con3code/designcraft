@@ -184,6 +184,7 @@ impl<'r> Importer<'r> {
         a.mojikumi = e.prop("Mojikumi").map(|name| self.mojikumi_names.get(&name).cloned().unwrap_or_else(|| unescape_id(&name)));
         a.kinsoku_type = e.prop("KinsokuType");
         a.bunri_kinshi = e.boolean("BunriKinshi");
+        a.cjk_grid_tracking = e.boolean("CjkGridTracking");
         a.rensuuji = e.boolean("Rensuuji");
         a.treat_ideographic_space_as_space = e.boolean("TreatIdeographicSpaceAsSpace");
         cjk_settings_para(e, &mut a);

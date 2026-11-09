@@ -616,6 +616,9 @@ impl<'a> Ex<'a> {
         if let Some(v) = a.bunri_kinshi {
             el.set("BunriKinshi", bool_s(v));
         }
+        if let Some(v) = a.cjk_grid_tracking {
+            el.set("CjkGridTracking", bool_s(v));
+        }
         if let Some(v) = a.rensuuji {
             el.set("Rensuuji", bool_s(v));
         }
