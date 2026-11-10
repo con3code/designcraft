@@ -10,8 +10,10 @@ use crate::DesignApp;
 use crate::app::file_dialogs::{Bound, with_path};
 use crate::theme::semibold;
 
+mod frame_grid;
 mod options;
 mod style_cjk;
+pub use frame_grid::open_frame_grid_options;
 pub use options::{open_color_group_options, open_layer_options, open_swatch_options};
 
 #[derive(Clone, Debug, Serialize)]
@@ -3313,6 +3315,7 @@ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
         "createGuides" => crate::i18n::tr(&app.ui.language, "Create Guides"),
         "marginsAndColumns" => crate::i18n::tr(&app.ui.language, "Margins and Columns"),
         "textFrameOptions" => crate::i18n::tr(&app.ui.language, "Text Frame Options"),
+        "frameGridOptions" => crate::i18n::tr(&app.ui.language, "Frame Grid Options"),
         "colorTheme" => crate::i18n::tr(&app.ui.language, "Color Theme"),
         "documentSetup" => crate::i18n::tr(&app.ui.language, "Document Setup"),
         "fileInfo" => crate::i18n::tr(&app.ui.language, "File Info"),
@@ -4214,6 +4217,7 @@ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
                         text_frame_options_dialog(app, ui, &mut d);
                         text_frame_preview(app, &mut d);
                     }
+                    "frameGridOptions" => frame_grid::body(app, ui, &mut d),
                     "colorTheme" => color_theme(app, ui, &mut d),
                     "documentSetup" => {
                         // Adjust Layout applies at once.
@@ -5126,6 +5130,15 @@ fn confirm_part1(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             // On an error the dialog stays open to be corrected.
             let mut d = d;
             let r = confirm_text_frame_options(app, &mut d);
+            if let Err(e) = &r {
+                app.status(e.clone());
+                app.ui.dialog = Some(d);
+            }
+            r
+        }
+        "frameGridOptions" => {
+            // On an error the dialog stays open to be corrected.
+            let r = app.run("object.frameGridOptions", frame_grid::params(&d));
             if let Err(e) = &r {
                 app.status(e.clone());
                 app.ui.dialog = Some(d);
