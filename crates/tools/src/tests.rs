@@ -2415,3 +2415,25 @@ fn direct_selection_marquee_selects_points_of_several_frames_and_drags_them_toge
     assert!(want.x.abs() < 1e-9 && (want.y.abs() - inc).abs() < 1e-9, "a quarter turn: {want:?}");
     assert!(moves(p).iter().all(|&(x, y)| (x - want.x).abs() < 1e-9 && (y - want.y).abs() < 1e-9), "{p}");
 }
+
+#[test]
+fn grid_tools_draw_frame_grids() {
+    let d = Document::new(&NewDocument::default());
+    let (s, c, l) = (Selection::default(), Cache::new(), CanvasLayout::new(&d, false));
+    let cx = ctx(&d, &s, &c, &l);
+    for (id, vertical) in [("horizontalGrid", false), ("verticalGrid", true)] {
+        let mut t = create(id);
+        assert_eq!(t.id(), id);
+        t.pointer(&cx, &PointerEvent::new(PointerKind::Down, 100.0, 100.0));
+        let a = t.pointer(&cx, &PointerEvent::new(PointerKind::Drag, 200.0, 300.0));
+        assert!(a.contains(&Action::Begin("Create Frame Grid".into())));
+        let p = a.iter().find_map(|x| match x {
+            Action::Preview(id, p) if id == "frame.create" => Some(p.clone()),
+            _ => None,
+        });
+        let p = p.unwrap();
+        assert_eq!((p["grid"].clone(), p["vertical"].clone()), (serde_json::json!(true), serde_json::json!(vertical)));
+    }
+    assert_eq!(crate::tool_info("horizontalGrid").and_then(|t| t.shortcut), Some("Y"));
+    assert_eq!(crate::tool_info("verticalGrid").and_then(|t| t.shortcut), Some("Q"));
+}

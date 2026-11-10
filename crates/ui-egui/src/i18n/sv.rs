@@ -2966,6 +2966,13 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "Links and Images: {found} linked, {modified} changed, {missing} not found",
         "Länkar och bilder: {found} länkade, {modified} ändrade, {missing} hittades inte",
     ),
+    ("Horizontal Grid Tool", "Horisontellt rutnätsverktyg"),
+    ("Vertical Grid Tool", "Vertikalt rutnätsverktyg"),
+    ("Frame Grid Options…", "Alternativ för ramrutnät…"),
+    ("Frame Type", "Ramtyp"),
+    ("Frame Grid", "Ramrutnät"),
+    ("Apply Grid Format", "Använd rutnätsformat"),
+    ("Show/Hide Frame Grids", "Visa/dölj ramrutnät"),
 ];
 
 pub(super) const CONTEXT: &[(&str, &str, &str)] = &[

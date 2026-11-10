@@ -167,6 +167,10 @@ pub(crate) fn second_window_viewport() -> egui::ViewportId {
     egui::ViewportId::from_hash_of("designcraft_second_window")
 }
 
+fn yes() -> bool {
+    true
+}
+
 /// Persisted UI state.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -188,6 +192,9 @@ pub struct UiState {
     pub rulers: bool,
     pub guides: bool,
     pub baseline_grid: bool,
+    /// View › Grids & Guides › Show Frame Grids: the cells and character counts of frame grids.
+    #[serde(default = "yes")]
+    pub frame_grids: bool,
     pub document_grid: bool,
     pub text_threads: bool,
     pub hidden_characters: bool,
@@ -401,6 +408,7 @@ impl Default for UiState {
             rulers: true,
             guides: true,
             baseline_grid: false,
+            frame_grids: true,
             document_grid: false,
             text_threads: false,
             hidden_characters: false,

@@ -1977,6 +1977,13 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Measure Tool", "Mérőeszköz"),
     ("Hand Tool", "Kéz eszköz"),
     ("Zoom Tool", "Nagyító eszköz"),
+    ("Horizontal Grid Tool", "Vízszintes rács eszköz"),
+    ("Vertical Grid Tool", "Függőleges rács eszköz"),
+    ("Frame Grid Options…", "Keretrács beállításai…"),
+    ("Frame Type", "Kerettípus"),
+    ("Frame Grid", "Keretrács"),
+    ("Apply Grid Format", "Rácsformátum alkalmazása"),
+    ("Show/Hide Frame Grids", "Keretrácsok megjelenítése/elrejtése"),
 ];
 
 pub(super) const CONTEXT: &[(&str, &str, &str)] =
