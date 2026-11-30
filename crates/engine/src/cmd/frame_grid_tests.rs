@@ -95,6 +95,43 @@ fn frame_create_makes_a_frame_grid() {
     assert!(s.execute("frame.create", &json!({"rect": [0, 0, 10, 10], "content": "text", "grid": 3})).is_err());
 }
 
+/// A new frame grid starts in its grid's format: what is typed in it is at the grid's size and its
+/// lines are on the rows, without Apply Grid Format. A frame made a frame grid later keeps its format.
+#[test]
+fn a_new_frame_grid_starts_in_its_grid_format() {
+    let mut s = session();
+    for text in ["", "漢字\n仮名"] {
+        let (_, sid) = frame(&mut s, text, json!({"grid": {"size": 10, "lineAki": 8, "gridAlignment": "emTop", "lineAlignment": "centerJustify"}}));
+        let doc = &s.doc().unwrap().doc;
+        let st = doc.story(sid).unwrap();
+        for pf in &st.paras {
+            let (p, base) = doc.styles.resolve_para(pf);
+            assert_eq!(
+                (p.align, p.grid_align, p.grid_reference, p.cjk_grid_tracking, p.auto_leading),
+                (Align::CenterJustified, GridAlign::AllLines, A::EmTop, true, 1.0),
+                "{text:?}"
+            );
+            // The format typing takes in an empty story, and the text's own in one with text.
+            assert_eq!(doc.styles.resolve_char(&base, st.char_format_at(0)).size, 10.0, "{text:?}");
+        }
+    }
+    // The lines of text typed into an empty one are a row apart (18 pt), not a leading apart.
+    let (_, sid) = frame(&mut s, "", json!({"rect": [36, 36, 156, 300], "caret": true, "grid": {"size": 12, "lineAki": 6}}));
+    s.execute("text.insert", &json!({"text": "これがフレームグリッドです。皆さんが期待しているものになっているか"})).unwrap();
+    let doc = &s.doc().unwrap().doc;
+    let cs = designcraft_compose::compose_story(doc, sid, &designcraft_compose::ComposeOptions::default());
+    let lines = &cs.frames[0].lines;
+    assert!(lines.len() > 2, "{} lines", lines.len());
+    for pair in lines.windows(2) {
+        assert!((pair[1].baseline - pair[0].baseline - 18.0).abs() < 1e-6, "{} then {}", pair[0].baseline, pair[1].baseline);
+    }
+    // A text frame made a frame grid keeps its format (Apply Grid Format sets it).
+    let (_, sid) = frame(&mut s, "漢字", json!({}));
+    s.execute("object.frameType", &json!({"type": "grid"})).unwrap();
+    let doc = &s.doc().unwrap().doc;
+    assert_eq!(doc.styles.resolve_para(&doc.story(sid).unwrap().paras[0]).0.grid_align, GridAlign::None);
+}
+
 #[test]
 fn apply_grid_format_sets_the_text_from_its_grid() {
     let mut s = session();
@@ -129,7 +166,10 @@ fn apply_grid_format_sets_the_text_from_its_grid() {
 #[test]
 fn apply_grid_format_takes_only_the_selected_text_and_only_in_a_frame_grid() {
     let mut s = session();
-    let (_, sid) = frame(&mut s, "漢字仮名", json!({"grid": {"size": 10}}));
+    // A text frame made a frame grid: its text is not in the grid's format yet.
+    let (_, sid) = frame(&mut s, "漢字仮名", json!({}));
+    s.execute("object.frameType", &json!({"type": "grid"})).unwrap();
+    s.execute("object.frameGridOptions", &json!({"size": 10})).unwrap();
     s.execute("text.select", &json!({"story": sid.0, "anchor": 0, "focus": "漢".len()})).unwrap();
     s.execute("type.applyGridFormat", &json!({})).unwrap();
     let doc = &s.doc().unwrap().doc;

@@ -238,6 +238,22 @@ pub(crate) fn grid_char_format(g: &FrameGrid) -> CharAttrs {
     }
 }
 
+/// The grid format of `g` on the text of `t`: the characters take [`grid_char_format`], the
+/// paragraphs the grid's line alignment, its grid alignment on every line (the lines sit on the
+/// rows), grid tracking and a leading of the character size.
+pub(crate) fn set_grid_format(d: &mut Document, t: &Target, g: &FrameGrid) {
+    apply_char_attrs(d, std::slice::from_ref(t), &grid_char_format(g), &[]);
+    let Some(st) = d.story_mut(t.story) else { return };
+    st.format_paras(t.range.clone(), |pf| {
+        let a = &mut pf.para;
+        a.align = Some(paragraph_align(g.line_alignment));
+        a.grid_align = Some(if g.grid_alignment.is_some() { GridAlign::AllLines } else { GridAlign::None });
+        a.grid_reference = Some(g.grid_alignment.unwrap_or(CharacterAlignment::Baseline));
+        a.cjk_grid_tracking = Some(true);
+        a.auto_leading = Some(1.0);
+    });
+}
+
 fn apply_grid_format(s: &mut Session, _p: &Value) -> Result<Value> {
     const ID: &str = "type.applyGridFormat";
     let d = &s.doc()?.doc;
@@ -251,16 +267,7 @@ fn apply_grid_format(s: &mut Session, _p: &Value) -> Result<Value> {
     }
     s.edit(move |d, _| {
         for (t, g) in &targets {
-            apply_char_attrs(d, std::slice::from_ref(t), &grid_char_format(g), &[]);
-            let Some(st) = d.story_mut(t.story) else { continue };
-            st.format_paras(t.range.clone(), |pf| {
-                let a = &mut pf.para;
-                a.align = Some(paragraph_align(g.line_alignment));
-                a.grid_align = Some(if g.grid_alignment.is_some() { GridAlign::AllLines } else { GridAlign::None });
-                a.grid_reference = Some(g.grid_alignment.unwrap_or(CharacterAlignment::Baseline));
-                a.cjk_grid_tracking = Some(true);
-                a.auto_leading = Some(1.0);
-            });
+            set_grid_format(d, t, g);
         }
         Ok(json!({"stories": targets.iter().map(|(t, _)| t.story.0).collect::<Vec<_>>()}))
     })

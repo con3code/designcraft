@@ -49,7 +49,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Frame",
             [],
             None,
-            "{spread?: index | {kind: doc|parent, index} (a parent spread: index into `parents` of document.inspect), rect: [x0,y0,x1,y1] (spread coords), shape?: rectangle|ellipse|polygon, content?: graphic|text|unassigned, sides?: 6, starInset?: 0–100 (%), text?: string, caret?: bool, vertical?: bool (text: a new vertical story), grid?: true | {object.frameGridOptions keys} (text: a frame grid, with the document's frame grid or those settings)}",
+            "{spread?: index | {kind: doc|parent, index} (a parent spread: index into `parents` of document.inspect), rect: [x0,y0,x1,y1] (spread coords), shape?: rectangle|ellipse|polygon, content?: graphic|text|unassigned, sides?: 6, starInset?: 0–100 (%), text?: string, caret?: bool, vertical?: bool (text: a new vertical story), grid?: true | {object.frameGridOptions keys} (text: a frame grid, with the document's frame grid or those settings; its text starts in the grid's format, as after type.applyGridFormat)}",
             has_doc,
             frame_create
         ),
@@ -1108,6 +1108,12 @@ fn frame_create(s: &mut Session, p: &Value) -> Result<Value> {
             }
             if let Some(st) = d.story_mut(sid) {
                 st.frame_grid.clone_from(&grid);
+            }
+            // A new frame grid starts in its grid's format, so what is typed in it sits in the cells
+            // and on the rows from the first character.
+            if let Some(g) = &grid {
+                let all = super::text::Target { story: sid, cell: None, range: 0..text.len() };
+                super::frame_grid::set_grid_format(d, &all, &g.sanitized());
             }
             *sel = if caret {
                 Selection::text(TextSel { story: sid, anchor: text.len(), focus: text.len(), frame: Some(id), cell: None })
