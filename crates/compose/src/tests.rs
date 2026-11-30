@@ -1449,6 +1449,22 @@ fn optical_kerning_closes_open_pairs_and_leaves_stems() {
 }
 
 #[test]
+fn metrics_roman_only_kerns_latin_text_between_cjk_text() {
+    use designcraft_doc::Kerning;
+    // The Latin pair keeps the font's kerning, alone and between CJK characters, which are shaped
+    // apart from it.
+    for text in ["AV", "あAVあ"] {
+        let (none, _) = set_with_kerning(text, Kerning::None);
+        let (metrics, _) = set_with_kerning(text, Kerning::Metrics);
+        let (roman, advs) = set_with_kerning(text, Kerning::MetricsRomanOnly);
+        assert!(metrics < none - 0.5, "{text}: the font kerns the pair");
+        assert!((roman - metrics).abs() < 1e-6, "{text}: {roman:.2} vs {metrics:.2}");
+        assert_eq!(advs.len(), text.chars().count(), "{text}: every character once, in order");
+        assert!(advs.iter().map(|a| a.0).eq(text.chars()), "{text}: {advs:?}");
+    }
+}
+
+#[test]
 fn optical_kerning_is_bounded_and_skips_spaces() {
     use designcraft_doc::Kerning;
     let text = "Sphinx of black quartz, judge my vow. 1997 “Park” AWAY";
@@ -8123,6 +8139,33 @@ fn a_word_longer_than_the_line_breaks_at_the_column_edge() {
                     }
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn a_web_address_breaks_after_a_dot_between_letters_but_a_decimal_stays_whole() {
+    use designcraft_doc::Composer;
+    let width = |t: &str| {
+        let l = &tracked_lines(t, 1e5, ParaAttrs::default(), 0.0)[0];
+        l.end_x - l.x0
+    };
+    let host = "visit example.org/x1";
+    let measure = width("visit example.") + 1.0;
+    for composer in [Composer::Paragraph, Composer::SingleLine] {
+        let para = ParaAttrs { composer: Some(composer), ..Default::default() };
+        let lines = tracked_lines(host, measure, para.clone(), 0.0);
+        assert_eq!(&host[lines[0].range.clone()].trim_end(), &"visit example.", "{composer:?}");
+        let dec = "pay 12.50 now";
+        let lines = tracked_lines(dec, width("pay 12.") + 1.0, para.clone(), 0.0);
+        assert!(lines.iter().all(|l| !dec[l.range.clone()].trim().ends_with('.')), "{composer:?}");
+        let para = ParaAttrs { hyphenate: Some(false), ..para };
+        for (text, head) in
+            [("see the e.g. note", "see the e."), ("made in the U.S.A. today", "made in the U."), ("she holds a Ph.D. now", "she holds a Ph.")]
+        {
+            let lines = tracked_lines(text, width(head) + 1.0, para.clone(), 0.0);
+            let words: Vec<_> = lines.iter().flat_map(|l| text[l.range.clone()].split_whitespace()).collect();
+            assert_eq!(words, text.split_whitespace().collect::<Vec<_>>(), "{composer:?}");
         }
     }
 }
