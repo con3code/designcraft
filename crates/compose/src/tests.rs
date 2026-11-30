@@ -8917,6 +8917,8 @@ fn a_line_is_not_broken_on_shrink_a_tate_chu_yoko_group_cannot_give() {
         let extent = last.x + last.adv - first.x;
         assert!(extent <= 100.0 + 1e-6, "line {k} is {extent} pt in a 100 pt frame");
     }
+}
+
 /// Mojikumi spaces a tate-chu-yoko group as one ideograph (InDesign 20.4.1, observed with its
 /// default set): no aki between the group and the ideographs around it, and after the group the
 /// aki an ideograph takes before roman text.
