@@ -1560,6 +1560,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Pin right", "右に固定"),
     ("Inward", "内向き"),
     ("Metrics", "メトリクス"),
+    ("Metrics - Roman Only", "和文等幅"),
     ("Optical", "オプティカル"),
     ("Applies to fill", "適用先: 塗り"),
     ("Applies to text", "適用先: テキスト"),

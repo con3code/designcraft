@@ -673,10 +673,31 @@ pub(crate) fn collapse_tcy(glyphs: &mut [Glyph], vertical: bool) {
     }
 }
 
+/// `run` of `src` split where CJK and other text meet, each piece with whether it is CJK, for
+/// Metrics - Roman Only kerning; the whole run as one piece when `split` is off. A combining mark
+/// stays with the character before it.
+fn kerning_runs(src: &str, run: std::ops::Range<usize>, split: bool) -> Vec<(std::ops::Range<usize>, bool)> {
+    let cjk = |c: char| crate::upright_in_vertical(c) || matches!(c as u32, 0x3000..=0x303F | 0xFF00..=0xFFEF);
+    let mut out: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
+    if split {
+        for (i, c) in src.get(run.clone()).unwrap_or("").char_indices() {
+            let at = run.start + i;
+            match out.last_mut() {
+                Some((r, k)) if is_mark(c) || *k == cjk(c) => r.end = at + c.len_utf8(),
+                _ => out.push((at..at + c.len_utf8(), cjk(c))),
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push((run, false));
+    }
+    out
+}
+
 fn features_for(p: &CharProps) -> Vec<Feature> {
     let mut v = Vec::new();
     // Optical kerning replaces the font's pairs with measured ones (`crate::optical`).
-    if p.kerning != Kerning::Metrics {
+    if !matches!(p.kerning, Kerning::Metrics | Kerning::MetricsRomanOnly) {
         v.extend(feature("-kern"));
     }
     if !p.ligatures || p.tracking.abs() > 1e-9 {
@@ -1215,14 +1236,27 @@ fn shape_segment(
     // Tate-chu-yoko is set across the line, so it stays horizontal.
     let mut shaped: Vec<ShapedGlyph> = Vec::new();
     let mut upright: Vec<bool> = Vec::new();
-    for (r, up) in upright_runs(src, vertical && !p.tate_chu_yoko, mode.rotate_roman) {
-        let around = match replacement {
-            None => (text.get(..range.start + r.start).unwrap_or(""), text.get(range.start + r.end..).unwrap_or("")),
-            Some(_) => ("", ""),
-        };
-        let g = shape_cached(face, &src[r.clone()], if up { &upright_feats } else { &feats }, lang, caps, up, around);
-        upright.extend(std::iter::repeat_n(up, g.len()));
-        shaped.extend(g.into_iter().map(|g| ShapedGlyph { cluster: g.cluster + r.start, ..g }));
+    // Metrics - Roman Only: CJK characters are shaped apart from the Latin text and without the
+    // font's pairs, so each keeps its set width.
+    let roman_only = p.kerning == Kerning::MetricsRomanOnly;
+    let unkerned = |f: &[Feature]| f.iter().copied().chain(feature("-kern")).collect::<Vec<_>>();
+    let (cjk_feats, cjk_upright_feats) = if roman_only { (unkerned(&feats), unkerned(&upright_feats)) } else { (Vec::new(), Vec::new()) };
+    for (run, up) in upright_runs(src, vertical && !p.tate_chu_yoko, mode.rotate_roman) {
+        for (r, cjk) in kerning_runs(src, run, roman_only) {
+            let around = match replacement {
+                None => (text.get(..range.start + r.start).unwrap_or(""), text.get(range.start + r.end..).unwrap_or("")),
+                Some(_) => ("", ""),
+            };
+            let f = match (cjk, up) {
+                (true, true) => &cjk_upright_feats,
+                (true, false) => &cjk_feats,
+                (false, true) => &upright_feats,
+                (false, false) => &feats,
+            };
+            let g = shape_cached(face, &src[r.clone()], f, lang, caps, up, around);
+            upright.extend(std::iter::repeat_n(up, g.len()));
+            shaped.extend(g.into_iter().map(|g| ShapedGlyph { cluster: g.cluster + r.start, ..g }));
+        }
     }
     // Upright glyphs fill the ideographic em box across the line.
     let (em_top, em_bottom) = face.em_box();
