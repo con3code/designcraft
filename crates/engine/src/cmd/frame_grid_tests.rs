@@ -112,7 +112,8 @@ fn a_new_frame_grid_starts_in_its_grid_format() {
                 "{text:?}"
             );
             // The format typing takes in an empty story, and the text's own in one with text.
-            assert_eq!(doc.styles.resolve_char(&base, st.char_format_at(0)).size, 10.0, "{text:?}");
+            let c = doc.styles.resolve_char(&base, st.char_format_at(0));
+            assert_eq!((c.size, c.kerning), (10.0, designcraft_doc::Kerning::MetricsRomanOnly), "{text:?}");
         }
     }
     // The lines of text typed into an empty one are a row apart (18 pt), not a leading apart.

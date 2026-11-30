@@ -340,7 +340,8 @@ fn paragraph_align(l: LineAlignment) -> Align {
 }
 
 /// The character format Apply Grid Format gives text in grid `g` (InDesign, observed black-box):
-/// the grid's font (when it names one), size, scales and character alignment.
+/// the grid's font (when it names one), size, scales and character alignment. The kerning is ours:
+/// InDesign's Japanese defaults already set this text Metrics - Roman Only.
 pub(crate) fn grid_char_format(g: &FrameGrid) -> CharAttrs {
     CharAttrs {
         font_family: g.font.clone(),
@@ -349,6 +350,9 @@ pub(crate) fn grid_char_format(g: &FrameGrid) -> CharAttrs {
         h_scale: Some(g.h_scale),
         v_scale: Some(g.v_scale),
         character_alignment: Some(g.character_alignment),
+        // Each character keeps its cell: the font's pairs would draw kana and punctuation
+        // together and off the cells.
+        kerning: Some(designcraft_doc::Kerning::MetricsRomanOnly),
         ..Default::default()
     }
 }
