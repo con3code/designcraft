@@ -8917,6 +8917,36 @@ fn a_line_is_not_broken_on_shrink_a_tate_chu_yoko_group_cannot_give() {
         let extent = last.x + last.adv - first.x;
         assert!(extent <= 100.0 + 1e-6, "line {k} is {extent} pt in a 100 pt frame");
     }
+/// Mojikumi spaces a tate-chu-yoko group as one ideograph (InDesign 20.4.1, observed with its
+/// default set): no aki between the group and the ideographs around it, and after the group the
+/// aki an ideograph takes before roman text.
+#[test]
+fn mojikumi_spaces_a_tate_chu_yoko_group_as_an_ideograph() {
+    // Glyph positions along the line by byte offset; `tcy` marks the two characters after the first.
+    let xs = |text: &str, tcy: bool| {
+        let mut d = Document::new(&designcraft_doc::build::NewDocument::default());
+        let lid = d.default_layer();
+        let (_, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 200.0, 400.0), lid, text, ParaFormat::default()).unwrap();
+        let st = d.story_mut(sid).unwrap();
+        st.vertical = true;
+        st.paras[0].para.mojikumi = Some("LineEndAllOneHalfEmEnum".into());
+        if tcy {
+            st.format_chars(3..5, |f| f.over.tate_chu_yoko = Some(true));
+        }
+        let gs = compose_story(&d, sid, &ComposeOptions::default()).frames[0].lines[0].glyphs.clone();
+        move |byte: usize| gs.iter().find(|g| g.byte == byte).unwrap().x
+    };
+    let em = 12.0;
+    // Without the mark the digits are roman text: a quarter em before and after them.
+    let plain = xs("和20年", false);
+    assert!(plain(3) - plain(0) > em + 1.0 && plain(5) - plain(3) > em + 1.0, "{} {} {}", plain(0), plain(3), plain(5));
+    // The group follows the ideograph an em on, and the next ideograph follows the group an em on.
+    let group = xs("和20年", true);
+    assert!((group(3) - group(0) - em).abs() < 1e-6 && (group(5) - group(3) - em).abs() < 1e-6, "{} {} {}", group(0), group(3), group(5));
+    // Roman text after the group is spaced as after an ideograph.
+    let (after_group, after_ideograph) = (xs("和20ab", true), xs("和年ab", false));
+    assert!(((after_group(5) - after_group(3)) - (after_ideograph(6) - after_ideograph(3))).abs() < 1e-6);
+    assert!(after_group(5) - after_group(3) > em + 1.0, "{} {}", after_group(3), after_group(5));
 }
 
 #[test]
