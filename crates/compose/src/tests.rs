@@ -1447,6 +1447,22 @@ fn optical_kerning_closes_open_pairs_and_leaves_stems() {
 }
 
 #[test]
+fn metrics_roman_only_kerns_latin_text_between_cjk_text() {
+    use designcraft_doc::Kerning;
+    // The Latin pair keeps the font's kerning, alone and between CJK characters, which are shaped
+    // apart from it.
+    for text in ["AV", "あAVあ"] {
+        let (none, _) = set_with_kerning(text, Kerning::None);
+        let (metrics, _) = set_with_kerning(text, Kerning::Metrics);
+        let (roman, advs) = set_with_kerning(text, Kerning::MetricsRomanOnly);
+        assert!(metrics < none - 0.5, "{text}: the font kerns the pair");
+        assert!((roman - metrics).abs() < 1e-6, "{text}: {roman:.2} vs {metrics:.2}");
+        assert_eq!(advs.len(), text.chars().count(), "{text}: every character once, in order");
+        assert!(advs.iter().map(|a| a.0).eq(text.chars()), "{text}: {advs:?}");
+    }
+}
+
+#[test]
 fn optical_kerning_is_bounded_and_skips_spaces() {
     use designcraft_doc::Kerning;
     let text = "Sphinx of black quartz, judge my vow. 1997 “Park” AWAY";

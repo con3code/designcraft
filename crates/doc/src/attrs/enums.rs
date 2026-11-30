@@ -101,6 +101,9 @@ pub enum ChangeMark {
 pub enum Kerning {
     #[default]
     Metrics,
+    /// The font's pairs for Latin text only: CJK characters keep their set widths, so kana and
+    /// punctuation are not drawn together (和文等幅, the kerning of Japanese text).
+    MetricsRomanOnly,
     Optical,
     /// Zero ("0" in the kerning menu).
     None,
