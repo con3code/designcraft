@@ -8,9 +8,9 @@ use craft_ui_widgets::layout_components::Stack;
 use egui::Ui;
 use serde_json::{Map, Value, json};
 
+use super::Dialog;
 use super::frame_forms::{captioned, field, select, text_chars};
 use super::framework::Form;
-use super::Dialog;
 use crate::DesignApp;
 use crate::i18n::tr;
 

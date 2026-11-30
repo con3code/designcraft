@@ -402,7 +402,9 @@ fn effective_binding(keymap: &Keymap, cmd: &CommandRef, cjk: bool) -> Option<Bin
         return Some(Binding::new(b.trigger));
     }
     let active = craft_keymap::Active { panel: None, contexts: &[CJK_CONTEXT], typing: false };
-    let taken = |b: &Binding| cjk && matches!(keymap.lookup(&b.trigger.chord, b.trigger.press == craft_keymap::PressKind::Double, &active), craft_keymap::Lookup::Run(c) if c != *cmd);
+    let taken = |b: &Binding| {
+        cjk && matches!(keymap.lookup(&b.trigger.chord, b.trigger.press == craft_keymap::PressKind::Double, &active), craft_keymap::Lookup::Run(c) if c != *cmd)
+    };
     let usable: Vec<&Binding> = bindings.iter().filter(|b| !in_cjk(b) && !taken(b)).collect();
     usable.iter().find(|b| b.scope.is_none()).or_else(|| usable.first()).map(|b| (*b).clone())
 }
