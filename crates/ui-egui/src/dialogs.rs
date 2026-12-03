@@ -1499,6 +1499,7 @@ pub(crate) fn dialog_title(app: &DesignApp, d: &Dialog) -> String {
                 "span" => "Span Columns",
                 "bullets" => "Bullets and Numbering",
                 "keep" => "Keep Options",
+                "autoTcy" => "Auto Tate-chu-yoko Settings",
                 "nested" => "Drop Caps and Nested Styles",
                 "grep" => "GREP Styles",
                 _ => "Paragraph Borders and Shading",
