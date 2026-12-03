@@ -44,8 +44,9 @@ invalidation. Font listing, replacement and preflight resolve component fonts.
   as the single-line composer's early-break rule): push-in-first rates breaks that would have to
   stretch the line worse than ones it can reach by compressing, push-out-first the other way,
   push-out-only leaves no compression at the line end, and adjustment-amount rates every
-  candidate by its adjustment alone. Push-in-first is a preference within the composer's other
-  costs, not a hard "always 追い込み before 追い出し" rule. Push-out-first is a rule in the total-fit
+  candidate by its adjustment alone. Push-in-first rates every stretched line worse than any line
+  it can take in, so a line is taken in even when that closes up all it has (InDesign, observed
+  black-box: one comma gives up its whole half em). Push-out-first is a rule in the total-fit
   composer too: a line that would have to be closed up is taken only when the paragraph cannot
   be set without one (InDesign, observed black-box: the line ends before the character, however
   much of its punctuation could close up). Preflight reports only values it does not
@@ -78,6 +79,7 @@ are not committed as fixtures.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-03 | trivial | Push In First takes a line in when that needs all of its compression, from InDesign observed black-box |
 | 2026-11-29 | trivial | Push Out First pushes out in the paragraph composer wherever it can, from InDesign observed black-box (#2104) |
 | 2026-10-22 | minor | 禁則処理 priority modes applied: the empty default and Push In First compose as push-in-first (as InDesign's Japanese default), Push Out First, Push Out Only and adjustment-amount (minimum adjustment) as their names say, for CJK text; Latin paragraphs are not biased; preflight reports only unknown values; breaks, line-end fits and the mode mapping regression-tested |
 | 2026-10-10 | trivial | Reviewed in the full re-measure; status line and this table added; summarized in [typography-parity.md](typography-parity.md) and [localization-parity.md](localization-parity.md) |
