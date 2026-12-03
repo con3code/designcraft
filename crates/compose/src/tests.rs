@@ -7680,6 +7680,47 @@ fn mojikumi_kinsoku_push_in_and_push_out_select_different_legal_breaks() {
     }
 }
 
+/// Push In First with the paragraph composer (InDesign 20.4.1, observed with its default mojikumi
+/// set in a measure of 10 ems): a line takes the full stop in when one comma has to give up its
+/// whole half em for it, in ragged and in justified text, and whatever follows in the paragraph.
+#[test]
+fn push_in_first_takes_a_line_in_that_needs_all_of_its_compression() {
+    use designcraft_fonts::testing::font_mapping;
+    // Every character as wide as the em dash, wide enough for the punctuation to have its half-em blanks.
+    let glyphs: Vec<(char, char)> = "国、。「」".chars().map(|c| (c, '\u{2014}')).collect();
+    designcraft_fonts::FontDb::global().add_font(font_mapping("DC Test Push In Em", &glyphs).unwrap());
+    let face = designcraft_fonts::FontDb::global().face("DC Test Push In Em", "Regular");
+    let em = face.advance(designcraft_fonts::first_glyph(&face, &['国'])) / face.upem * 20.0;
+    // The measure a line of nine characters, a comma and a full stop fills when the comma has given up
+    // its half em and the full stop at the line end is half-width: nothing else can close up.
+    let measure = 11.0 * em - 20.0;
+    let first_line = |text: &str, kind: &str, align: Align| {
+        let (mut d, sid, _) = doc_with(
+            text,
+            Rect::new(0.0, 0.0, measure, 300.0),
+            ParaAttrs { mojikumi: Some("LineEndAllOneHalfEmEnum".into()), kinsoku_type: Some(kind.into()), align: Some(align), ..Default::default() },
+        );
+        d.story_mut(sid).unwrap().format_chars(0..text.len(), |f| {
+            f.over.font_family = Some("DC Test Push In Em".into());
+            f.over.size = Some(20.0);
+        });
+        let cs = compose_story(&d, sid, &ComposeOptions::default());
+        let l = all_lines(&cs)[0];
+        (l.glyphs.len(), l.end_x)
+    };
+    // One comma: the line holds exactly the half em the full stop needs. A short last line, and
+    // lines after it that have their own punctuation.
+    for text in ["国国国、国国国国国国。国国国国", "国国国、国国国国国国。国国「国国」国国国国国、国国。国国国国国国国国国国国国"]
+    {
+        for align in [Align::Left, Align::LeftJustified] {
+            let (pushed_in, end) = first_line(text, "KinsokuPushInFirst", align);
+            assert_eq!(pushed_in, 11, "{text} {align:?}");
+            assert!((end - measure).abs() < 0.01, "{text} {align:?}: {end}");
+            assert_eq!(first_line(text, "KinsokuPushOutOnly", align).0, 9, "{text} {align:?}");
+        }
+    }
+}
+
 /// A paragraph that can compress: the Mojikumi table gives its ideographs shrinkable space, so
 /// a line ending before a 禁則 boundary can be pulled in (追い込み) or pushed out (追い出し).
 fn kinsoku_push_pull_doc(kind: Option<&str>) -> (Document, StoryId) {

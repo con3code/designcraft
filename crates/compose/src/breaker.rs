@@ -718,6 +718,12 @@ fn hyphen_allowed(it: Item, n: Node, sp: &Spacing, widths: &[f64], items: &[Item
     true
 }
 
+/// What push in first adds to the badness of a line that is stretched: more than the badness of
+/// the tightest line (100) and of the fitness-class step beside it can come to.
+const PUSH_IN_FIRST: f64 = 200.0;
+/// A stretch ratio under this is a line that fits as it is, not one pushed out.
+const PUSHED_OUT_EPS: f64 = 1e-6;
+
 /// Fitness class and cumulative penalty for a candidate line break.
 fn break_demerits(n: Node, r: f64, pp: f64, flagged: bool, priority: u8, cjk: bool) -> (usize, f64) {
     // 禁則 priority (JIS X 4051): push-in-first rates breaks whose line would have to be
@@ -733,7 +739,11 @@ fn break_demerits(n: Node, r: f64, pp: f64, flagged: bool, priority: u8, cjk: bo
             _ => 1.0,
         }
     };
-    let bad = preference * 100.0 * r.abs().powi(3);
+    // Push in first takes a line in whenever it can be: one that has to close up all it has
+    // (r = -1, the worst a feasible line rates) still rates better than one left open
+    // (InDesign, observed: a comma gives up its whole half em to take a full stop in).
+    let pushed_out = if cjk && priority == 1 && r > PUSHED_OUT_EPS { PUSH_IN_FIRST } else { 0.0 };
+    let bad = pushed_out + preference * 100.0 * r.abs().powi(3);
     let lp = 10.0 + bad;
     let mut d = if pp >= 0.0 {
         lp * lp + pp * pp
