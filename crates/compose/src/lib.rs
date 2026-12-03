@@ -2012,24 +2012,20 @@ fn position_line(input: PositionLineInput<'_, '_>) -> LinePosition {
         // its own em box at the column top, so it goes on the first row whatever the face's
         // ascender (InDesign, observed black-box: Ascent sets as Em Box Height there).
         // An empty line has no glyph to measure: in a frame grid its em box is its paragraph mark's,
-        // split as the face's ascent and descent split it (InDesign gives an empty 36 pt paragraph
-        // the rows a 36 pt em box needs). Its height is scaled vertically, as a glyph's em is.
-        let mark_em = (f.frame_grid.is_some() && line_glyphs.iter().all(|g| g.adv <= 0.0))
-            .then(|| {
-                let height = mark_chars.size * mark_chars.v_scale.abs();
-                let top = -height * asc / (asc + desc).max(1e-9);
-                (top, top + height)
-            })
+        // where a glyph of the mark's face has its own ([`em_box`]; InDesign gives an empty 36 pt
+        // paragraph the rows a 36 pt em box needs).
+        let mark_box = (f.frame_grid.is_some() && line_glyphs.iter().all(|g| g.adv <= 0.0))
+            .then(|| em_box(&mark_em.face, mark_em.height, asc, desc))
             .filter(|(top, bottom)| top.is_finite() && bottom.is_finite());
         // Where the mark's face puts its roman baseline and ICF in that em box, for the rows'
         // reference points: the ones a character of that face would take.
-        let mark_cell = mark_em.map(|(top, bottom)| {
+        let mark_cell = mark_box.map(|(top, bottom)| {
             let (icf_top, icf_bottom) = icf_insets(&db.face(&mark_chars.font_family, &mark_chars.font_style));
             (-top / (bottom - top).max(1e-9), icf_top, 1.0 - icf_bottom)
         });
         let reference_offset = |r: designcraft_doc::cjk::CharacterAlignment| {
             use designcraft_doc::cjk::CharacterAlignment as R;
-            match mark_em {
+            match mark_box {
                 Some((top, bottom)) => match r {
                     R::Baseline => 0.0,
                     R::EmTop => top,
@@ -6548,7 +6544,7 @@ fn vertical_justify(
             let l = &ft.lines[i];
             let em_bottom = l.glyphs.iter().filter(|g| g.adv > 0.0).max_by(|a, b| a.sy.abs().total_cmp(&b.sy.abs())).map(|g| {
                 let (asc, desc) = g.face.vertical_metrics();
-                g.y + g.face.units_per_em() * g.sy.abs() * desc / (asc + desc).max(1e-9)
+                g.y + em_box(&g.face, g.face.units_per_em() * g.sy.abs(), asc, desc).1
             });
             match em_bottom {
                 Some(bottom) if row_lines && on_grid(i) && bottom.is_finite() => bottom.min(l.descent),
