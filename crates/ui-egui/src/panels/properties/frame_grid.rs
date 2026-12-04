@@ -1,7 +1,8 @@
 //! Properties › Frame Grid: the grid of the selected frame grid (or of the one that shows the caret), as InDesign's
 //! Properties panel has it. Grid Format Attributes (font, style, size), Alignment Options (line, grid and character
 //! alignment) and Lines and Columns (characters per line, lines, columns, gutter). Every control runs
-//! `object.frameGridOptions`; text in the grid's format follows the grid.
+//! `object.frameGridOptions`; text in the grid's format follows the grid. With the frame itself selected and Show CJK
+//! Features, Composition follows: the kinsoku set and type, hanging type and mojikumi set of the story's paragraphs.
 
 use egui::Ui;
 use serde_json::{Map, Value, json};
@@ -124,6 +125,19 @@ pub(super) fn sections(app: &mut DesignApp, ui: &mut Ui, info: &Value) {
         set(app, frame, "gutter", json!(v));
     }
     divider(ui);
+
+    // The frame itself selected: the composition of its story's paragraphs (kinsoku set and type, hanging and
+    // mojikumi set), which each `type.para` sets on all of them. With a caret in the text, the Paragraph section
+    // above has these rows for the paragraphs selected.
+    let framed = app.session.active().is_some_and(|st| st.selection.text.is_none() && st.selection.cells.is_none());
+    if framed
+        && crate::cjk_features(app)
+        && let Some(attrs) = crate::panels::text_attrs(app)
+    {
+        section(ui, &tr("Composition"), true);
+        super::text::framework::composition(app, ui, &attrs["para"], full, true);
+        divider(ui);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -166,6 +180,30 @@ mod tests {
         assert_eq!((i["chars"].as_u64(), i["lines"].as_u64()), (Some(12), Some(4)));
         assert_eq!(i["size"], json!([120.0, 58.0]), "12 cells of 10 pt, 4 rows of 10 pt with 6 pt between them");
         assert_eq!(kit::journal(&h, "object.frameGridOptions").len(), 4, "one command for each");
+    }
+
+    /// A selected frame grid has the composition of its story's paragraphs: a pick sets every paragraph.
+    #[test]
+    fn a_selected_frame_grid_sets_its_paragraphs_composition() {
+        let mut app = kit::document();
+        app.session.execute("prefs.set", &json!({"cjkFeatures": true})).expect("the preference");
+        app.session
+            .execute(
+                "frame.create",
+                &json!({"rect": [20, 20, 220, 120], "content": "text", "text": "原稿。\n用紙。", "caret": false, "grid": {"size": 10}}),
+            )
+            .expect("a frame grid");
+        let mut h = kit::open(app, crate::panels::properties::show);
+        kit::pick(&mut h, "Hanging Type", "Standard");
+        kit::pick(&mut h, "Kinsoku Type", "Push Out First");
+        // The frame's whole story: both paragraphs have them, so the selection reads one value.
+        let para = kit::text_attrs(&mut h)["para"].clone();
+        assert_eq!((para["kinsokuHang"].as_str(), para["kinsokuType"].as_str()), (Some("regular"), Some("KinsokuPushOutFirst")), "{para}");
+        assert_eq!(kit::journal(&h, "type.para").len(), 2, "one command for each");
+        // Without CJK features the rows are not shown.
+        h.state_mut().session.execute("prefs.set", &json!({"cjkFeatures": false})).expect("the preference");
+        h.run();
+        assert!(!kit::has(&h, Role::ComboBox, "Hanging Type"));
     }
 
     /// Lines of vertical text go to the top and bottom.
