@@ -230,6 +230,29 @@ fn an_empty_paragraphs_mark_box_is_scaled_vertically() {
 }
 
 #[test]
+fn a_frame_grids_lines_end_with_the_last_whole_cell() {
+    // A frame 5 pt wider than 25 cells of 12 pt: a justified line fills the cells, not the frame,
+    // so each character stays on a cell; the same text in a text frame fills the frame.
+    let ends = |grid: bool| {
+        let para = ParaAttrs { align: Some(Align::LeftJustified), ..Default::default() };
+        let (mut d, sid, _) = doc_with(&[LOREM; 2].join(" "), Rect::new(0.0, 0.0, 305.0, 400.0), para);
+        if grid {
+            d.story_mut(sid).unwrap().frame_grid = Some(FrameGrid { size: 12.0, line_aki: 6.0, ..Default::default() });
+        }
+        let cs = compose_story(&d, sid, &ComposeOptions::default());
+        let first = all_lines(&cs)[0].clone();
+        (first.x1, frame_specs(&d, sid)[0].columns()[0].width())
+    };
+    let ((grid_end, grid_column), (text_end, text_column)) = (ends(true), ends(false));
+    assert!(close(grid_column, 300.0) && close(text_column, 305.0), "{grid_column} {text_column}");
+    assert!(grid_end <= 300.0 + EPS && text_end > grid_end, "{grid_end} {text_end}");
+    // A column shorter than a cell keeps its length.
+    let (mut d, sid, _) = doc_with("A", Rect::new(0.0, 0.0, 8.0, 400.0), ParaAttrs::default());
+    d.story_mut(sid).unwrap().frame_grid = Some(FrameGrid { size: 12.0, ..Default::default() });
+    assert!(close(frame_specs(&d, sid)[0].columns()[0].width(), 8.0));
+}
+
+#[test]
 fn vertical_justification_moves_frame_grid_lines_by_whole_rows() {
     // InDesign: Bottom puts the last line on the last row and Center moves the lines by whole rows.
     for vj in [designcraft_doc::VerticalJustification::Bottom, designcraft_doc::VerticalJustification::Center] {
