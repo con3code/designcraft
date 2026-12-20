@@ -95,6 +95,7 @@ const PANEL_TWINS: &[(&str, &str)] = &[
     ("paragraph", "app.paragraphPanel"),
     ("glyphs", "app.glyphsPanel"),
     ("characterStyles", "app.characterStylesPanel"),
+    ("objectStyles", "app.objectStylesPanel"),
     ("paragraphStyles", "app.paragraphStylesPanel"),
     ("table", "app.tablePanel"),
     ("textWrap", "object.textWrap"),
@@ -403,7 +404,10 @@ fn effective_binding(keymap: &Keymap, cmd: &CommandRef, cjk: bool) -> Option<Bin
     }
     let active = craft_keymap::Active { panel: None, contexts: &[CJK_CONTEXT], typing: false };
     let taken = |b: &Binding| {
-        cjk && matches!(keymap.lookup(&b.trigger.chord, b.trigger.press == craft_keymap::PressKind::Double, &active), craft_keymap::Lookup::Run(c) if c != *cmd)
+        cjk && b
+            .trigger
+            .chord()
+            .is_some_and(|chord| matches!(keymap.lookup(&chord, b.trigger.is_double(), &active), craft_keymap::Lookup::Run(c) if c != *cmd))
     };
     let usable: Vec<&Binding> = bindings.iter().filter(|b| !in_cjk(b) && !taken(b)).collect();
     usable.iter().find(|b| b.scope.is_none()).or_else(|| usable.first()).map(|b| (*b).clone())
@@ -537,7 +541,7 @@ mod tests {
                 .catalog()
                 .iter()
                 .flat_map(|b| km.default_bindings(&b.command).into_iter().map(move |d| (b.command.key(), d)))
-                .filter(|(_, d)| km.is_reserved(&d.trigger.chord))
+                .filter(|(_, d)| d.trigger.chord().is_some_and(|c| km.is_reserved(&c)))
                 .map(|(k, d)| format!("{k} {}", d.trigger))
                 .collect();
             assert_eq!(reserved, Vec::<String>::new(), "{p:?}: defaults on reserved chords");

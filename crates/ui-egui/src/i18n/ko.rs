@@ -2367,6 +2367,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("{count} conflict(s): {names}", "충돌 {count}개: {names}"),
     ("{count} match(es)", "일치 항목 {count}개"),
     ("{count} replacement(s) made", "{count}개 바꿈"),
+    ("{count} found", "{count}개 찾음"),
+    ("{count} changed", "{count}개 변경함"),
     ("{label}: {name} (double-click: Color Picker)", "{label}: {name} (두 번 클릭: 색상 피커)"),
     (
         "{name}: import cancelled while a dialog is open; choose the file again",

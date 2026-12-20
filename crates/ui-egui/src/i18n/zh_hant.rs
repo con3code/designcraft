@@ -2337,6 +2337,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("{count} conflict(s): {names}", "{count} 處衝突：{names}"),
     ("{count} match(es)", "{count} 個相符項目"),
     ("{count} replacement(s) made", "已取代 {count} 處"),
+    ("{count} found", "找到 {count} 個"),
+    ("{count} changed", "已變更 {count} 個"),
     ("{label}: {name} (double-click: Color Picker)", "{label}：{name}（按兩下：檢色器）"),
     ("{name}: import cancelled while a dialog is open; choose the file again", "{name}：對話框開啟時讀入已取消；請重新選擇檔案"),
     ("{name}: {count} step(s) done", "{name}：已完成 {count} 步"),
