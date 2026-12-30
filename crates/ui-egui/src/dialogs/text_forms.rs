@@ -953,7 +953,7 @@ pub(crate) fn justification_form(lang: &str, ui: &mut Ui, d: &mut Dialog, prefix
             });
         }
         if let Some(error) = d.fields.get("justifyError").and_then(Value::as_str).map(str::to_owned) {
-            message(ui, &error, true);
+            message(ui, &tr(&error), true);
         }
     });
 }

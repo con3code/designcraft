@@ -4673,7 +4673,7 @@ fn confirm_part1(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
                 // The dialog's error line is not where focus is: say it aloud.
                 if let Some(ctx) = &app.egui_ctx {
                     use craft_ui::runtime::access::{Politeness, announce};
-                    announce(ctx, e.clone(), Politeness::Assertive);
+                    announce(ctx, crate::i18n::tr(&app.ui.language, e), Politeness::Assertive);
                 }
                 d.fields.insert("error".into(), json!(e));
                 app.ui.dialog = Some(d);

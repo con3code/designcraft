@@ -231,7 +231,7 @@ mod framework {
         let page_box = crate::canvas::page_box(app);
         let errors = if has_doc { panels::preflight_errors(app, ui.ctx()) } else { None };
         let status =
-            app.clipboard_size_status.as_ref().and_then(|status| status.localized(&lang, &app.ui.status)).unwrap_or_else(|| app.ui.status.clone());
+            app.clipboard_size_status.as_ref().and_then(|status| status.localized(&lang, &app.ui.status)).unwrap_or_else(|| tr(&app.ui.status));
         let mut asks: Vec<Ask> = Vec::new();
         let preflight_count = match errors {
             // The active document's first check hasn't ended.
@@ -345,5 +345,24 @@ mod framework {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::dialogs::table_layout_kit as kit;
+
+    /// A command's refusal shows in the interface language; automation still reads it as the command wrote it.
+    #[test]
+    fn the_status_bar_shows_a_commands_refusal_in_the_interface_language() {
+        const REFUSAL: &str = "Select an object.";
+        let mut app = kit::app(1, false);
+        app.ui.language = "ja".into();
+        let shown = crate::i18n::tr("ja", REFUSAL).to_owned();
+        assert_ne!(shown, REFUSAL);
+        app.status(REFUSAL);
+        let h = kit::panel_harness(app, egui::vec2(1400.0, 200.0), super::status_bar);
+        assert!(kit::shows(&h, &shown) && !kit::shows(&h, REFUSAL));
+        assert_eq!(h.state().ui.status, REFUSAL);
     }
 }

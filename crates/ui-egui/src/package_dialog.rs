@@ -501,7 +501,7 @@ mod framework_form {
                 }
             });
             if let Some(status) = &status {
-                Text::new(status.clone()).tone(Tone::Bad).show(ui);
+                Text::new(tr(app, status)).tone(Tone::Bad).show(ui);
             }
         });
         None

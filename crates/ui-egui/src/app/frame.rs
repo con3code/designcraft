@@ -110,6 +110,8 @@ impl DesignApp {
             announce(ctx, format!("{theme}: {name}, {variant}"), Politeness::Polite);
         }
         if let Some(message) = self.ui.status_announce.take() {
+            // Read as the status bar shows it.
+            let message = crate::i18n::tr(&self.ui.language, &message).to_owned();
             craft_ui::runtime::access::announce(ctx, message, craft_ui::runtime::access::Politeness::Polite);
         }
         // A change a style dialog made away from the focus, read whichever panels are open.

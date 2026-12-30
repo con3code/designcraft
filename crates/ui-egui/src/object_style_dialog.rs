@@ -393,7 +393,7 @@ mod framework {
             // Why OK was refused (an empty or taken name), until the next try.
             let status = d.s("status");
             if !status.is_empty() {
-                Text::new(status).show(ui);
+                Text::new(tr(&status)).show(ui);
             }
             // The page lists beside the page shown, at the top of the row; the page takes the rest of the dialog's width.
             // A row, as Paragraph Style Options', not a grid with a fill column: a grid that fills gives that column the

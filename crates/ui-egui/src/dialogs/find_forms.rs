@@ -648,7 +648,7 @@ fn find_font(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
             line(ui, &tr("This document uses unavailable fonts. Choose replacements, or select Done to continue with fallback fonts."));
         }
         if !d.s("error").is_empty() {
-            line(ui, &d.s("error"));
+            line(ui, &tr(&d.s("error")));
         }
         // In a browser, which can't look beside the file: the package folder (or its Document Fonts folder) brings the
         // document's own fonts, as opening it on the desktop does.
@@ -725,7 +725,7 @@ fn user_dictionary(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<b
         });
         let status = d.s("status");
         if !status.is_empty() {
-            line(ui, &status);
+            line(ui, &tr(&status));
         }
         Stack::new().id_salt("user_dictionary_words").fill_width().scroll(Scroll::vertical()).room_height(180.0).show(ui, |ui, _| {
             for (at, word) in words.iter().enumerate() {

@@ -585,7 +585,7 @@ fn adjust_layout(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<boo
         }
         let err = d.s("error");
         if !err.is_empty() {
-            message(ui, &err);
+            message(ui, &tr(&err));
         }
     });
     None

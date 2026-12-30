@@ -245,6 +245,8 @@ impl DesignApp {
         }
     }
 
+    /// `s` in the status bar. A command's own message is kept as it was written, for automation; the bar and the live region
+    /// show its translation where the catalogs have one.
     pub fn status(&mut self, s: impl Into<String>) {
         self.ui.status = s.into();
         self.clipboard_size_status = None;
