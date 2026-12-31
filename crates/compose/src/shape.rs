@@ -1673,6 +1673,10 @@ fn shape_segment(
     let n = shaped.len();
     let fref = FaceRef::of(face);
     let track_delta = tracking + manual;
+    // Quotation marks that may take a full-width one's room: a CJK font's, unless proportional or half-width forms or
+    // tsume are asked for.
+    let narrowed = p.otf_features.iter().any(|f| matches!(f.as_str(), "palt" | "pwid" | "halt" | "hwid"));
+    let quotes = replacement.is_none() && !narrowed && p.tsume <= 0.0 && face.glyph_for('あ') != 0;
     let check_joins = track_delta != 0.0 && replacement.is_none() && p.positional_form != "Isolated";
     // Cluster starts (story bytes) in logical order: a cluster ends where the next one starts.
     let starts: Vec<usize> = if check_joins {
@@ -1768,6 +1772,7 @@ fn shape_segment(
             track_hang,
             moji: crate::mojikumi::Metrics {
                 body,
+                quote: quotes && !up && matches!(ch, '‘' | '’' | '“' | '”'),
                 explicit_before: p.leading_aki.is_some(),
                 explicit_after: p.trailing_aki.is_some(),
                 ..Default::default()
