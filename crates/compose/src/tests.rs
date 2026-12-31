@@ -17223,3 +17223,74 @@ fn wrap_edit_path_keeps_a_narrow_ring_and_a_backtracking_open_path() {
     let path = wrap_edit_path(&d, &open, Affine::IDENTITY, false).expect("an open path has an outline");
     assert!(path.bounds().unwrap().x1 >= 99.0, "the far end of a doubling-back path survives");
 }
+
+/// The characters on each line of em-wide Japanese text (half-em line-end punctuation, justified) in a measure of `ems`.
+fn em_wide_line_lengths(text: &str, ems: f64, kinsoku_type: &str) -> Vec<usize> {
+    let family = "DC Test Adjustment Amount";
+    let chars: Vec<char> = "国、。".chars().collect();
+    designcraft_fonts::FontDb::global()
+        .add_font(designcraft_fonts::testing::font_mapping(family, &chars.iter().map(|&c| (c, '\u{2014}')).collect::<Vec<_>>()).unwrap());
+    let face = designcraft_fonts::FontDb::global().face(family, "Regular");
+    let em = face.advance(designcraft_fonts::first_glyph(&face, &['国'])) / face.upem * 10.0;
+    let para = ParaAttrs {
+        mojikumi: Some("LineEndAllOneHalfEmEnum".into()),
+        align: Some(Align::LeftJustified),
+        kinsoku_type: Some(kinsoku_type.into()),
+        ..Default::default()
+    };
+    let (mut d, sid, _) = doc_with(text, Rect::new(0.0, 0.0, ems * em + 0.001, 400.0), para);
+    d.story_mut(sid).unwrap().format_chars(0..text.len(), |f| {
+        f.over.font_family = Some(family.into());
+        f.over.size = Some(10.0);
+    });
+    all_lines(&compose_story(&d, sid, &ComposeOptions::default())).iter().map(|l| l.glyphs.len()).collect()
+}
+
+#[test]
+fn prioritize_adjustment_amount_takes_the_smaller_change() {
+    // The comma can close up by half an em, every gap between ideographs can open a little. InDesign (observed) closes
+    // the line up when that changes it less than opening it would, and opens it when that is less.
+    let text = "国国国国、国国国国国国国国国国国国国国";
+    let kind = "KinsokuPrioritizeAdjustmentAmount";
+    let (close_up, open) = (em_wide_line_lengths(text, 9.6, kind), em_wide_line_lengths(text, 10.4, kind));
+    assert_eq!(close_up[0], 10, "0.4 em to close up, 0.6 em to open: {close_up:?}");
+    assert_eq!(open[0], 10, "0.6 em to close up, 0.4 em to open: {open:?}");
+    // Push out only opens the first line instead.
+    assert!(em_wide_line_lengths(text, 9.6, "KinsokuPushOutOnly")[0] < close_up[0]);
+}
+
+#[test]
+fn quotation_marks_around_cjk_text_take_a_full_width_marks_room() {
+    let family = "DC Test CJK Quotes";
+    // The marks are drawn narrow, as in a CJK font with proportional ones.
+    let glyphs = [('国', '\u{2014}'), ('あ', '\u{2014}'), ('“', '“'), ('”', '”'), ('’', '’'), ('A', 'A'), ('B', 'B')];
+    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::font_mapping(family, &glyphs).unwrap());
+    // Each character's advance, in ems, the last left out.
+    let advances = |text: &str, features: &[&str]| {
+        let para = ParaAttrs { mojikumi: Some("LineEndAllOneHalfEmEnum".into()), ..Default::default() };
+        let (mut d, sid, _) = doc_with(text, Rect::new(0.0, 0.0, 400.0, 100.0), para);
+        d.story_mut(sid).unwrap().format_chars(0..text.len(), |f| {
+            f.over.font_family = Some(family.into());
+            f.over.size = Some(10.0);
+            f.over.kerning = Some(designcraft_doc::Kerning::None);
+            f.over.otf_features = Some(features.iter().map(|f| f.to_string()).collect());
+        });
+        let cs = compose_story(&d, sid, &ComposeOptions::default());
+        all_lines(&cs)[0].glyphs.windows(2).map(|g| (g[1].x - g[0].x) / 10.0).collect::<Vec<f64>>()
+    };
+    // A mark's place starts at its glyph, centred in its half em.
+    let near = |a: f64, b: f64| (a - b).abs() < 0.05;
+    // 国“国”国: with the marks full-width, half an em outside each. The mark's own place is in its half em.
+    let set = advances("国“国”国国", &[]);
+    let plain = advances("国国国国国国", &[])[0];
+    assert!(near(set.iter().sum::<f64>(), 3.0 * plain + 2.0), "{set:?}");
+    // At the line start the outer half em goes, as a bracket's does.
+    let start = advances("“国”国国", &[]);
+    assert!(near(start.iter().sum::<f64>(), 2.0 * plain + 1.5), "{start:?}");
+    // Around Latin text, as an apostrophe, and with proportional forms asked for, the marks keep their width.
+    let narrow = advances("A“B”A", &[]);
+    assert!(narrow[1] < 0.5, "{narrow:?}");
+    let apostrophe = advances("国A’B国", &[]);
+    assert!(apostrophe[2] < 0.5, "{apostrophe:?}");
+    assert!(advances("国“国”国国", &["palt"]).iter().sum::<f64>() < set.iter().sum::<f64>() - 0.5);
+}
